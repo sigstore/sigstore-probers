@@ -527,10 +527,7 @@ func rekorIdentityPublicKeyWrite(ctx context.Context, rekorIdentityServices []ro
 	if err != nil {
 		return fmt.Errorf("generating ML-DSA-44 key: %w", err)
 	}
-	pubBytes, err := x509.MarshalPKIXPublicKey(priv.PublicKey())
-	if err != nil {
-		return fmt.Errorf("marshalling ML-DSA-44 public key: %w", err)
-	}
+	pubBytes := priv.PublicKey().Bytes()
 
 	artifact := make([]byte, 32)
 	if _, err := rand.Read(artifact); err != nil {
@@ -540,7 +537,9 @@ func rekorIdentityPublicKeyWrite(ctx context.Context, rekorIdentityServices []ro
 	contextKey := sha256.Sum256([]byte(identity_v1.ContextKeyName))
 	contextVal := sha256.Sum256([]byte("prober-context"))
 
-	payload := []byte(identity_v1.SpecDomainSeparator + "\x00")
+	leafOwnerHash := sha256.Sum256(pubBytes)
+	payload := append([]byte(identity_v1.SpecDomainSeparator), 0x00, identity_v1.LeafVersion, identity_v1.ReceiptTypeMLDSA44)
+	payload = append(payload, leafOwnerHash[:]...)
 	msgDoubleHash := sha256.Sum256(msgHash[:])
 	payload = append(payload, msgDoubleHash[:]...)
 	keyDoubleHash := sha256.Sum256(contextKey[:])
@@ -556,6 +555,7 @@ func rekorIdentityPublicKeyWrite(ctx context.Context, rekorIdentityServices []ro
 	req := &protobuf.IdentityRequestV001{
 		Credential: &protobuf.IdentityRequestV001_PublicKey{
 			PublicKey: &protobuf.PublicKeyCredential{
+				Algorithm: protobuf.PublicKeyCredential_ML_DSA_44,
 				PublicKey: pubBytes,
 				Signature: sig,
 				Context:   contextVal[:],
@@ -575,7 +575,7 @@ func rekorIdentityPublicKeyWrite(ctx context.Context, rekorIdentityServices []ro
 		Accept:   "text/plain",
 	}
 	expectedExtraData := fmt.Sprintf("%s:%s", identity_v1.ContextKeyName, hex.EncodeToString(contextVal[:]))
-	entryHash, err := identity_v1.ToEntryHash(pubBytes, sig, msgHash[:], contextVal[:])
+	entryHash, err := identity_v1.ToEntryHash(msgHash[:], req.GetPublicKey())
 	if err != nil {
 		return fmt.Errorf("computing entry hash: %w", err)
 	}
