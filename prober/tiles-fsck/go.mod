@@ -3,7 +3,7 @@ module github.com/sigstore/sigstore-probers/prober/tiles-fsck
 go 1.27.3
 
 require (
-	github.com/sigstore/rekor-tiles/v2 v2.4.8
+	github.com/sigstore/rekor-tiles/v2 v2.4.9
 	github.com/sigstore/sigstore v1.11.4
 	github.com/sigstore/sigstore-go v1.4.1
 	github.com/transparency-dev/merkle v0.0.3-0.20240919113952-3c979d16ee14
@@ -40,7 +40,7 @@ require (
 	golang.org/x/crypto v0.59.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/term v0.48.0 // indirect
-	google.golang.org/genproto/googleapis/api v0.0.0-20261110000943-09e21b237f2c // indirect
+	google.golang.org/genproto/googleapis/api v0.0.0-20261118221215-c8830f628b3f // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	k8s.io/klog/v2 v2.140.0 // indirect
 )

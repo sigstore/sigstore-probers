@@ -537,8 +537,8 @@ func rekorIdentityPublicKeyWrite(ctx context.Context, rekorIdentityServices []ro
 	contextKey := sha256.Sum256([]byte(identity_v1.ContextKeyName))
 	contextVal := sha256.Sum256([]byte("prober-context"))
 
-	leafOwnerHash := sha256.Sum256(pubBytes)
-	payload := append([]byte(identity_v1.SpecDomainSeparator), 0x00, identity_v1.LeafVersion, identity_v1.ReceiptTypeMLDSA44)
+	leafOwnerHash := sha256.Sum256(append([]byte{identity_v1.ReceiptTypeMLDSA44}, pubBytes...))
+	payload := append([]byte(identity_v1.SpecDomainSeparator), 0x00, identity_v1.LeafVersion)
 	payload = append(payload, leafOwnerHash[:]...)
 	msgDoubleHash := sha256.Sum256(msgHash[:])
 	payload = append(payload, msgDoubleHash[:]...)
