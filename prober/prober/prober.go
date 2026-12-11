@@ -601,26 +601,9 @@ func determineRekorShardCoverage(rekorURL string) ([]ReadProberCheck, *LogInfo, 
 		return nil, nil, fmt.Errorf("parsing loginfo: %w", err)
 	}
 
-	// if there's no entries, then we're done
-	if logInfo.TreeSize == 0 {
+	indicesToFetch := selectRekorShardIndices(logInfo)
+	if len(indicesToFetch) == 0 {
 		return nil, &logInfo, nil
-	}
-
-	// extract relevant endpoints based on index math
-	indicesToFetch := make([]int, 0, len(logInfo.InactiveShards)+1)
-	offset := 0
-
-	// inactive shards should come first in computation; choose random index within shard
-	for _, shard := range logInfo.InactiveShards {
-		if shard.TreeSize > 0 {
-			indicesToFetch = append(indicesToFetch, offset+mrand.IntN(shard.TreeSize)) // #nosec G404
-		}
-		offset += shard.TreeSize
-	}
-
-	// one final index chosen from active shard
-	if activeSize := logInfo.TreeSize - offset; activeSize > 0 {
-		indicesToFetch = append(indicesToFetch, offset+mrand.IntN(activeSize)) // #nosec G404
 	}
 
 	shardSpecificEndpoints := make([]ReadProberCheck, len(indicesToFetch))
@@ -661,3 +644,25 @@ func newPQCTrustedRootFromJSON(rootJSON []byte) (*root.TrustedRoot, error) {
 	return root.NewTrustedRoot(pbTrustedRoot.GetMediaType(), nil, nil, nil, tlogs)
 }
 
+// selectRekorShardIndices chooses one random virtual log index per non-empty shard
+// (inactive shards first, followed by the active shard).
+// Note that logInfo.TreeSize is the size of the active shard alone, not the cumulative total.
+func selectRekorShardIndices(logInfo LogInfo) []int {
+	indicesToFetch := make([]int, 0, len(logInfo.InactiveShards)+1)
+	offset := 0
+
+	// inactive shards come first in virtual index ordering; choose random index within each shard
+	for _, shard := range logInfo.InactiveShards {
+		if shard.TreeSize > 0 {
+			indicesToFetch = append(indicesToFetch, offset+mrand.IntN(shard.TreeSize)) // #nosec G404
+			offset += shard.TreeSize
+		}
+	}
+
+	// one final index chosen from active shard
+	if logInfo.TreeSize > 0 {
+		indicesToFetch = append(indicesToFetch, offset+mrand.IntN(logInfo.TreeSize)) // #nosec G404
+	}
+
+	return indicesToFetch
+}

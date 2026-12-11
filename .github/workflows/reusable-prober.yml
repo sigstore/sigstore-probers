@@ -234,28 +234,25 @@ jobs:
             echo "Fetching loginfo from $REKOR_URL failed, exiting..."; exit 1;
           }
 
-          # shard_sizes[0] is the size of the active shard, shard_sizes [1...n] are the sizes of the inactive shards
-          mapfile -t SHARD_SIZES < <(echo ${response} | jq '.. | objects | .treeSize')
+          # SHARD_SIZES[0] is the size of the active shard, SHARD_SIZES[1...n] are the sizes of the inactive shards
+          mapfile -t SHARD_SIZES < <(echo "${response}" | jq -r '.treeSize, (.inactiveShards[]?.treeSize)')
 
           result=()
           offset=0
-          # Check if there are any inactive shards returned (len >= 2)
-          if (( ${#SHARD_SIZES[@]} >= 2 )); then
-            for (( i = 1; i < ${#SHARD_SIZES[@]}; i++ )); do
-              lower_bound=${offset}
-              upper_bound=$((SHARD_SIZES[i]-1))
-              random_number=$(( (RANDOM % (upper_bound - lower_bound + 1)) + lower_bound ))
-              result+=($random_number)
-              offset=$((upper_bound+offset+1))
-            done
-          fi
+          # Pick a random virtual index in each inactive shard
+          for (( i = 1; i < ${#SHARD_SIZES[@]}; i++ )); do
+            shard_size=${SHARD_SIZES[i]}
+            if (( shard_size > 0 )); then
+              random_number=$(( (((RANDOM << 15) | RANDOM) % shard_size) + offset ))
+              result+=("$random_number")
+              offset=$((offset + shard_size))
+            fi
+          done
 
-          # now handle the active shard
-          if (( ${SHARD_SIZES[0]} > 0 )); then
-            lower_bound=${offset}
-            upper_bound=$((SHARD_SIZES[0]-1))
-            random_number=$(( (RANDOM % (upper_bound - lower_bound + 1)) + lower_bound ))
-            result+=($random_number)
+          # Pick a random virtual index in the active shard
+          if (( SHARD_SIZES[0] > 0 )); then
+            random_number=$(( (((RANDOM << 15) | RANDOM) % SHARD_SIZES[0]) + offset ))
+            result+=("$random_number")
           fi
 
           for index in "${result[@]}"; do
