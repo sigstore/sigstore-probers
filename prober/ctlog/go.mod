@@ -3,7 +3,7 @@ module github.com/sigstore/sigstore-probers/prober/ctlog
 go 1.27.0
 
 require (
-	github.com/google/certificate-transparency-go v1.4.0
+	github.com/google/certificate-transparency-go v1.5.0
 	github.com/hashicorp/go-retryablehttp v0.7.8
 	github.com/sigstore/sigstore v1.11.4
 	github.com/transparency-dev/formats v0.1.1
@@ -12,7 +12,6 @@ require (
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
 	filippo.io/mldsa v0.0.0-20260215214346-43d0283efc3e // indirect
-	github.com/fatih/color v1.19.0 // indirect
 	github.com/hashicorp/go-cleanhttp v0.5.2 // indirect
 	github.com/mattn/go-colorable v0.1.15 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
