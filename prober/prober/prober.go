@@ -317,8 +317,9 @@ func main() {
 
 	var rekorIdentityServices []root.Service
 	if pqcSigningConfig != nil {
-		rekorIdentityServices, err = root.SelectServices(pqcSigningConfig.RekorLogURLs(), root.ServiceConfiguration{Selector: prototrustroot.ServiceSelector_ALL}, []uint32{2}, time.Now())
+		rekorIdentityServices, err = root.SelectServices(pqcSigningConfig.RekorLogURLs(), root.ServiceConfiguration{Selector: prototrustroot.ServiceSelector_ALL}, sign.IdentityRekorAPIVersions, time.Now())
 		if err != nil {
+			Logger.Warnf("skipping rekor identity probers: %v", err)
 			rekorIdentityServices = nil
 		}
 	}
@@ -430,11 +431,12 @@ func runProbers(ctx context.Context, freq int, runOnce bool, fulcioGrpcClient fu
 			}
 		}
 
+		// TODO(https://github.com/sigstore/sigstore-probers/issues/945): Set hasErr on rekor identity
+		// failures, here and for writes, once the API is stable.
 		for _, s := range rekorIdentityServices {
 			for _, r := range RekorV2ReadEndpoints {
 				if _, err := observeRequest(s.URL, r); err != nil {
-					hasErr = true
-					Logger.Errorf("error running request %s: %v", r.Endpoint, err)
+					Logger.Warnf("error running rekor identity request %s: %v", r.Endpoint, err)
 				}
 			}
 		}
@@ -495,8 +497,7 @@ func runProbers(ctx context.Context, freq int, runOnce bool, fulcioGrpcClient fu
 			}
 			if len(rekorIdentityServices) > 0 {
 				if err := rekorIdentityWriteEndpoint(ctx, rekorIdentityServices, pqcTrustedRoot); err != nil {
-					hasErr = true
-					Logger.Errorf("error running rekor identity write prober: %v", err)
+					Logger.Warnf("error running rekor identity write prober: %v", err)
 				}
 			}
 		}
