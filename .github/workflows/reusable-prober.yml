@@ -93,7 +93,7 @@ jobs:
         run: cp "${{ inputs.tuf_root_path }}" ./root.json
 
       - name: Verify TUF repository state
-        uses: theupdateframework/tuf-on-ci/actions/test-repository@662382a8295b89a9d538390ce8b9bb85b207a93d # v0.21.0
+        uses: theupdateframework/tuf-on-ci/actions/test-repository@93b976c27af00668cb89da60672a51319ed0d595 # v0.22.0
         with:
           metadata_url: ${{ inputs.tuf_repo }}
           valid_days: 2
